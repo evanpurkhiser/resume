@@ -77,18 +77,16 @@ function formatProject(project: Resume['projects'][number]) {
 
 function generateMarkdown(resume: Resume): string {
   const {education, experience, personal, projects, skills, summary} = resume;
-  const introduction = personalDetails(personal);
-
-  if (summary) {
-    introduction.push(summary, '');
-  }
+  const personalSection = personalDetails(personal);
+  const summarySection = summary ? [summary, ''] : [];
 
   const skillGroups = skills.flatMap(({category, items}) => [
     `**${category}**`,
     items.join(', '),
     '',
   ]);
-  const skillSection = ['## Skills\n'].concat(skillGroups);
+  const skillsSection = ['## Skills\n', ...skillGroups];
+
   const educationSection = [
     '## Education\n',
     `**${education.degree}**`,
@@ -96,25 +94,27 @@ function generateMarkdown(resume: Resume): string {
     formatDateRange(education.dates.start, education.dates.end),
     '',
   ];
-  const experienceSection = ['## Experience\n'].concat(
-    experience.flatMap(formatExperience),
-  );
-  const projectSection = ['## Personal Highlights\n'].concat(
-    projects.flatMap(formatProject),
-  );
-  const footer = [
+
+  const jobs = experience.flatMap(formatExperience);
+  const experienceSection = ['## Experience\n', ...jobs];
+
+  const highlights = projects.flatMap(formatProject);
+  const highlightsSection = ['## Personal Highlights\n', ...highlights];
+
+  const alternativeVersionsSection = [
     '---\n',
     '**Alternative Versions:** [HTML](https://resume.evanpurkhiser.com) | [PDF](https://resume.evanpurkhiser.com/resume.pdf)',
   ];
 
-  return [
-    introduction,
-    skillSection,
+  const sections = [
+    personalSection,
+    summarySection,
+    skillsSection,
     educationSection,
     experienceSection,
-    projectSection,
-    footer,
-  ]
-    .flat()
-    .join('\n');
+    highlightsSection,
+    alternativeVersionsSection,
+  ];
+
+  return sections.flat().join('\n');
 }
