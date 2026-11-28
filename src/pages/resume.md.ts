@@ -28,53 +28,93 @@ function personalDetails(personal: Resume['personal']) {
     ['Phone', personal.phoneLastFour && `***-***-${personal.phoneLastFour}`],
   ];
 
-  return [
-    `# ${personal.name}`,
-    `**${personal.title}**\n`,
-    ...contacts.flatMap(([label, value]) => (value ? [`${label}: ${value}`] : [])),
-    '',
-  ];
+  const heading = [`# ${personal.name}`, `**${personal.title}**\n`];
+  const contactLines = contacts
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label}: ${value}`);
+
+  return heading.concat(contactLines, '');
+}
+
+function formatExperienceSection(
+  section: Resume['experience'][number]['sections'][number],
+) {
+  const lines: string[] = [];
+
+  if (section.heading) {
+    lines.push(`#### ${section.heading}\n`);
+  }
+
+  const bullets = section.bullets.map(bullet => `- ${bullet}`);
+  return lines.concat(bullets, '');
 }
 
 function formatExperience(job: Resume['experience'][number]) {
-  return [
+  const header = [
     `### ${job.company}`,
     `**${job.title}**`,
     formatDateRange(job.dates.start, job.dates.end),
     '',
-    ...(job.description ? [job.description, ''] : []),
-    ...job.sections.flatMap(section => [
-      ...(section.heading ? [`#### ${section.heading}\n`] : []),
-      ...section.bullets.map(bullet => `- ${bullet}`),
-      '',
-    ]),
   ];
+
+  if (job.description) {
+    header.push(job.description, '');
+  }
+
+  return header.concat(job.sections.flatMap(formatExperienceSection));
 }
 
 function formatProject(project: Resume['projects'][number]) {
+  const header = [`### ${project.name}`];
   const links = project.links?.map(link => `[${link.name}](${link.url})`).join(', ');
 
-  return [`### ${project.name}`, ...(links ? [links] : []), '', project.description, ''];
+  if (links) {
+    header.push(links);
+  }
+
+  return header.concat('', project.description, '');
 }
 
 function generateMarkdown(resume: Resume): string {
   const {education, experience, personal, projects, skills, summary} = resume;
+  const introduction = personalDetails(personal);
 
-  return [
-    ...personalDetails(personal),
-    ...(summary ? [summary, ''] : []),
-    '## Skills\n',
-    ...skills.flatMap(({category, items}) => [`**${category}**`, items.join(', '), '']),
+  if (summary) {
+    introduction.push(summary, '');
+  }
+
+  const skillGroups = skills.flatMap(({category, items}) => [
+    `**${category}**`,
+    items.join(', '),
+    '',
+  ]);
+  const skillSection = ['## Skills\n'].concat(skillGroups);
+  const educationSection = [
     '## Education\n',
     `**${education.degree}**`,
     education.institution,
     formatDateRange(education.dates.start, education.dates.end),
     '',
-    '## Experience\n',
-    ...experience.flatMap(formatExperience),
-    '## Personal Highlights\n',
-    ...projects.flatMap(formatProject),
+  ];
+  const experienceSection = ['## Experience\n'].concat(
+    experience.flatMap(formatExperience),
+  );
+  const projectSection = ['## Personal Highlights\n'].concat(
+    projects.flatMap(formatProject),
+  );
+  const footer = [
     '---\n',
     '**Alternative Versions:** [HTML](https://resume.evanpurkhiser.com) | [PDF](https://resume.evanpurkhiser.com/resume.pdf)',
-  ].join('\n');
+  ];
+
+  return [
+    introduction,
+    skillSection,
+    educationSection,
+    experienceSection,
+    projectSection,
+    footer,
+  ]
+    .flat()
+    .join('\n');
 }
