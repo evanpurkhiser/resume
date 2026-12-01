@@ -20,97 +20,101 @@ export function GET() {
   });
 }
 
+function personalDetails(personal: Resume['personal']) {
+  const contacts = [
+    ['Email', personal.email],
+    ['Website', personal.website],
+    ['LinkedIn', personal.linkedin],
+    ['Phone', personal.phoneLastFour && `***-***-${personal.phoneLastFour}`],
+  ];
+
+  const heading = [`# ${personal.name}`, `**${personal.title}**\n`];
+  const contactLines = contacts
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label}: ${value}`);
+
+  return heading.concat(contactLines, '');
+}
+
+function formatExperienceSection(
+  section: Resume['experience'][number]['sections'][number],
+) {
+  const lines: string[] = [];
+
+  if (section.heading) {
+    lines.push(`#### ${section.heading}\n`);
+  }
+
+  const bullets = section.bullets.map(bullet => `- ${bullet}`);
+  return lines.concat(bullets, '');
+}
+
+function formatExperience(job: Resume['experience'][number]) {
+  const header = [
+    `### ${job.company}`,
+    `**${job.title}**`,
+    formatDateRange(job.dates.start, job.dates.end),
+    '',
+  ];
+
+  if (job.description) {
+    header.push(job.description, '');
+  }
+
+  return header.concat(job.sections.flatMap(formatExperienceSection));
+}
+
+function formatProject(project: Resume['projects'][number]) {
+  const header = [`### ${project.name}`];
+  const links = project.links?.map(link => `[${link.name}](${link.url})`).join(', ');
+
+  if (links) {
+    header.push(links);
+  }
+
+  return header.concat('', project.description, '');
+}
+
 function generateMarkdown(resume: Resume): string {
-  const sections: string[] = [];
+  const {education, experience, personal, projects, skills, summary} = resume;
+  const personalSection = personalDetails(personal);
+  const summarySection = summary ? [summary, ''] : [];
 
-  // Header
-  sections.push(`# ${resume.personal.name}`);
-  sections.push(`**${resume.personal.title}**\n`);
+  const skillGroups = skills.flatMap(({category, items}) => [
+    `**${category}**`,
+    items.join(', '),
+    '',
+  ]);
+  const skillsSection = ['## Skills\n', ...skillGroups];
 
-  // Contact Info
-  if (resume.personal.email) {
-    sections.push(`Email: ${resume.personal.email}`);
-  }
-  if (resume.personal.website) {
-    sections.push(`Website: ${resume.personal.website}`);
-  }
-  if (resume.personal.linkedin) {
-    sections.push(`LinkedIn: ${resume.personal.linkedin}`);
-  }
-  if (resume.personal.phoneLastFour) {
-    sections.push(`Phone: ***-***-${resume.personal.phoneLastFour}`);
-  }
-  sections.push('');
+  const educationSection = [
+    '## Education\n',
+    `**${education.degree}**`,
+    education.institution,
+    formatDateRange(education.dates.start, education.dates.end),
+    '',
+  ];
 
-  // Summary
-  if (resume.summary) {
-    sections.push(resume.summary);
-    sections.push('');
-  }
+  const jobs = experience.flatMap(formatExperience);
+  const experienceSection = ['## Experience\n', ...jobs];
 
-  // Skills
-  sections.push('## Skills\n');
-  for (const skillGroup of resume.skills) {
-    sections.push(`**${skillGroup.category}**`);
-    sections.push(skillGroup.items.join(', '));
-    sections.push('');
-  }
+  const highlights = projects.flatMap(formatProject);
+  const highlightsSection = ['## Personal Highlights\n', ...highlights];
 
-  // Education
-  sections.push('## Education\n');
-  sections.push(`**${resume.education.degree}**`);
-  sections.push(resume.education.institution);
-  sections.push(
-    formatDateRange(resume.education.dates.start, resume.education.dates.end),
-  );
-  sections.push('');
-
-  // Experience
-  sections.push('## Experience\n');
-  for (const job of resume.experience) {
-    sections.push(`### ${job.company}`);
-    sections.push(`**${job.title}**`);
-    sections.push(formatDateRange(job.dates.start, job.dates.end));
-    sections.push('');
-
-    if (job.description) {
-      sections.push(job.description);
-      sections.push('');
-    }
-
-    for (const section of job.sections) {
-      if (section.heading) {
-        sections.push(`#### ${section.heading}\n`);
-      }
-
-      for (const bullet of section.bullets) {
-        sections.push(`- ${bullet}`);
-      }
-      sections.push('');
-    }
-  }
-
-  // Projects
-  sections.push('## Personal Highlights\n');
-  for (const project of resume.projects) {
-    sections.push(`### ${project.name}`);
-
-    // Links
-    if (project.links && project.links.length > 0) {
-      const links = project.links.map(link => `[${link.name}](${link.url})`);
-      sections.push(links.join(', '));
-    }
-
-    sections.push('');
-    sections.push(project.description);
-    sections.push('');
-  }
-
-  // Alternative versions
-  sections.push('---\n');
-  sections.push(
+  const alternativeVersionsSection = [
+    '---\n',
     '**Alternative Versions:** [HTML](https://resume.evanpurkhiser.com) | [PDF](https://resume.evanpurkhiser.com/resume.pdf)',
-  );
+  ];
 
-  return sections.join('\n');
+  const sections = [
+    personalSection,
+    summarySection,
+    skillsSection,
+    educationSection,
+    experienceSection,
+    highlightsSection,
+    alternativeVersionsSection,
+  ];
+
+  return sections.flat().join('\n');
 }
