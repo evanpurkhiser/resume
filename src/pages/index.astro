@@ -20,6 +20,7 @@ const resume = load(resumeYaml) as Resume;
 // Get last modified date of resume.yaml
 const stats = statSync(resumePath);
 const lastModified = new Date(stats.mtime);
+
 const formattedDate = lastModified.toLocaleDateString('en-US', {
   month: 'long',
   year: 'numeric',
