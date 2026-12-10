@@ -10,7 +10,7 @@
     "lint": "oxlint src",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "deploy": "pnpm run build && wrangler pages deploy dist"
+    "deploy": "pnpm run build && cf deploy ./dist"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
@@ -22,10 +22,10 @@
   "devDependencies": {
     "@evanpurkhiser/oxc-config": "^0.28.0",
     "@types/js-yaml": "^4.0.9",
+    "cf": "^1.0.0",
     "oxfmt": "^0.47.0",
     "oxlint": "^1.62.0",
-    "playwright": "^1.58.1",
-    "wrangler": "^4.62.0"
+    "playwright": "^1.58.1"
   },
   "devEngines": {
     "packageManager": {
